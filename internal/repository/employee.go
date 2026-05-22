@@ -3,6 +3,9 @@ package repository
 import (
 	"example/org-svc/internal/db"
 	"example/org-svc/internal/logger"
+	"example/org-svc/internal/model"
+
+	"gorm.io/gorm"
 )
 
 type Employee struct {
@@ -11,10 +14,14 @@ type Employee struct {
 	DepartmentID int    `gorm:"not null"`
 }
 
-type EmployeeRepository struct{}
+type EmployeeRepository struct {
+	db *gorm.DB
+}
 
-func NewEmployeeRepository() *EmployeeRepository {
-	return &EmployeeRepository{}
+func NewEmployeeRepository(db *gorm.DB) *EmployeeRepository {
+	return &EmployeeRepository{
+		db: db,
+	}
 }
 
 func (r *EmployeeRepository) Create(emp *Employee) error {
@@ -48,4 +55,19 @@ func (r *EmployeeRepository) GetByID(id int) (*Employee, error) {
 	}
 
 	return &emp, nil
+}
+
+func (r *EmployeeRepository) GetByDepartmentID(depID int) ([]model.Employee, error) {
+	var employee []model.Employee
+	result := r.db.
+		Where("department_id = ?", depID).
+		Order("created_at ASC").
+		Find(&employee)
+
+	if result.Error != nil {
+		logger.Log.Error("failed to get employees by department", "department_id", depID, "error", result.Error)
+		return nil, result.Error
+	}
+
+	return employee, nil
 }

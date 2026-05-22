@@ -1,23 +1,22 @@
 package repository
 
 import (
-	"example/org-svc/internal/db"
 	"example/org-svc/internal/logger"
+	"example/org-svc/internal/model"
+
+	"gorm.io/gorm"
 )
 
-type Department struct {
-	ID   uint   `gorm:"primaryKey"`
-	Name string `gorm:"size:255;not null"`
+type DepartmentRepository struct {
+	db *gorm.DB
 }
 
-type DepartmentRepository struct{}
-
-func NewDepartmentRepository() *DepartmentRepository {
-	return &DepartmentRepository{}
+func NewDepartmentRepository(db *gorm.DB) *DepartmentRepository {
+	return &DepartmentRepository{db: db}
 }
 
-func (r *DepartmentRepository) Create(dep *Department) error {
-	result := db.DB.Create(dep)
+func (r *DepartmentRepository) Create(dep *model.Department) error {
+	result := r.db.Create(dep)
 	if result.Error != nil {
 		logger.Log.Error("failed to create department", "error", result.Error)
 		return result.Error
@@ -27,9 +26,9 @@ func (r *DepartmentRepository) Create(dep *Department) error {
 	return nil
 }
 
-func (r *DepartmentRepository) GetAll() ([]Department, error) {
-	var deps []Department
-	result := db.DB.Find(&deps)
+func (r *DepartmentRepository) GetAll() ([]model.Department, error) {
+	var deps []model.Department
+	result := r.db.Find(&deps)
 	if result.Error != nil {
 		logger.Log.Error("failed to get departments", "error", result.Error)
 		return nil, result.Error
@@ -38,13 +37,79 @@ func (r *DepartmentRepository) GetAll() ([]Department, error) {
 	return deps, nil
 }
 
-func (r *DepartmentRepository) GetByID(id uint) (*Department, error) {
-	var dep Department
-	result := db.DB.First(&dep, id)
+func (r *DepartmentRepository) GetByID(id int) (*model.Department, error) {
+	var dep model.Department
+	result := r.db.First(&dep, id)
 	if result.Error != nil {
 		logger.Log.Error("failed to get department", "id", id, "error", result.Error)
 		return nil, result.Error
 	}
 
 	return &dep, nil
+}
+
+func (r *DepartmentRepository) ExistsByName(name string, parentID *int) (bool, error) {
+	query := r.db.Model(&model.Department{}).Where("name = ?", name)
+	if parentID == nil {
+		query = query.Where("parent_id IS NULL")
+	} else {
+		query = query.Where("parent_id = ?", *parentID)
+	}
+
+	var count int64
+	if err := query.Count(&count).Error; err != nil {
+		return false, err
+	}
+
+	return count > 0, nil
+}
+
+func (r *DepartmentRepository) GetChildren(parentID int) ([]model.Department, error) {
+	var children []model.Department
+	result := r.db.
+		Where("parent_id = ?", parentID).
+		Order("id ASC").
+		Find(&children)
+	if result.Error != nil {
+		logger.Log.Error("failed to get child departments", "parent_id", parentID, "error", result.Error)
+		return nil, result.Error
+	}
+
+	return children, nil
+}
+
+func (r *DepartmentRepository) UpdateParent(id int, parentID *int) error {
+	result := r.db.Model(&model.Department{}).
+		Where("id = ?", id).
+		Update("parent_id", parentID)
+
+	if result.Error != nil {
+		logger.Log.Error("failed to update department parent", "id", id, "parent_id", parentID, "error", result.Error)
+		return result.Error
+	}
+
+	return nil
+}
+
+func (r *DepartmentRepository) IsDescendant(candidateID, rootID int) (bool, error) {
+	current := candidateID
+
+	for current != 0 {
+		dep, err := r.GetByID(current)
+		if err != nil {
+			return false, err
+		}
+
+		if dep.ParentID == nil {
+			return false, nil
+		}
+
+		if *dep.ParentID == rootID {
+			return true, nil
+		}
+
+		current = *dep.ParentID
+	}
+
+	return false, nil
 }
