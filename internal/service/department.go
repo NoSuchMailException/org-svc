@@ -1,9 +1,9 @@
 package service
 
 import (
-	"errors"
 	"example/org-svc/internal/model"
 	"example/org-svc/internal/repository"
+	"example/org-svc/internal/validator"
 	"fmt"
 	"strings"
 )
@@ -24,9 +24,9 @@ func NewDepartmentService(
 }
 
 func (s *DepartmentService) CreateDepartment(name string, parentID *int) (*model.Department, error) {
-	name = strings.TrimSpace(name)
-	if len(name) == 0 || len(name) > 200 {
-		return nil, errors.New("invalid department name")
+	validateName, err := validator.ValidateTextField(name, "department name")
+	if err != nil {
+		return nil, err
 	}
 
 	if parentID != nil {
@@ -36,21 +36,20 @@ func (s *DepartmentService) CreateDepartment(name string, parentID *int) (*model
 		}
 	}
 
-	exist, err := s.depRepo.ExistsByName(name, parentID)
+	exist, err := s.depRepo.ExistsByName(validateName, parentID)
 	if err != nil {
 		return nil, err
 	}
 	if exist {
-		return nil, fmt.Errorf("department with name '%s' already exists under this parent", name)
+		return nil, fmt.Errorf("department with name '%s' already exists under this parent", validateName)
 	}
 
 	dep := &model.Department{
-		Name:     name,
+		Name:     validateName,
 		ParentID: parentID,
 	}
 
-	err = s.depRepo.Create(dep)
-	if err != nil {
+	if err = s.depRepo.Create(dep); err != nil {
 		return nil, err
 	}
 
