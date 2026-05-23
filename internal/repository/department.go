@@ -48,6 +48,10 @@ func (r *DepartmentRepository) GetByID(id int) (*model.Department, error) {
 	return &dep, nil
 }
 
+func (r *DepartmentRepository) Delete(id int) error {
+	return r.db.Delete(&model.Department{}, id).Error
+}
+
 func (r *DepartmentRepository) ExistsByName(name string, parentID *int) (bool, error) {
 	query := r.db.Model(&model.Department{}).Where("name = ?", name)
 	if parentID == nil {
@@ -94,7 +98,7 @@ func (r *DepartmentRepository) UpdateParent(id int, parentID *int) error {
 func (r *DepartmentRepository) IsDescendant(candidateID, rootID int) (bool, error) {
 	current := candidateID
 
-	for current != 0 {
+	for {
 		dep, err := r.GetByID(current)
 		if err != nil {
 			return false, err
@@ -110,6 +114,4 @@ func (r *DepartmentRepository) IsDescendant(candidateID, rootID int) (bool, erro
 
 		current = *dep.ParentID
 	}
-
-	return false, nil
 }

@@ -71,3 +71,13 @@ func (r *EmployeeRepository) GetByDepartmentID(depID int) ([]model.Employee, err
 
 	return employee, nil
 }
+
+func (r *EmployeeRepository) DeleteByDepartmentID(depID int) error {
+	return r.db.Where("department_id = ?", depID).Delete(&model.Employee{}).Error
+}
+
+func (r *EmployeeRepository) ReassignEmployees(from, to int) error {
+	return r.db.Model(&model.Employee{}).
+		Where("department_id = ?", from).
+		Update("department_id = ?", to).Error
+}
