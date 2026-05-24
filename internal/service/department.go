@@ -36,7 +36,7 @@ func (s *DepartmentService) CreateDepartment(name string, parentID *int) (*model
 		}
 	}
 
-	exist, err := s.depRepo.ExistsByName(validateName, parentID)
+	exist, err := s.depRepo.ExistsByName(validateName, parentID, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -102,31 +102,59 @@ func (s *DepartmentService) GetDepartment(id int, depth int, includeEmployees bo
 	return tree, nil
 }
 
-func (s *DepartmentService) UpdateDepartment(id int, newParentID *int) error {
-	if _, err := s.depRepo.GetByID(id); err != nil {
-		return fmt.Errorf("department not found")
+func (s *DepartmentService) UpdateDepartment(id int, newName *string, newParentID *int) (*model.Department, error) {
+	dep, err := s.depRepo.GetByID(id)
+	if err != nil {
+		return nil, fmt.Errorf("department not found")
 	}
 
-	if newParentID != nil && *newParentID == id {
-		return fmt.Errorf("department cannot be its own parent")
+	if newName != nil {
+		validated, err := validator.ValidateTextField(*newName, "department name")
+		if err != nil {
+			return nil, err
+		}
+
+		targetParent := dep.ParentID
+		if newParentID != nil {
+			targetParent = newParentID
+		}
+
+		exists, err := s.depRepo.ExistsByName(validated, targetParent, &dep.ID)
+		if err != nil {
+			return nil, err
+		}
+		if exists {
+			return nil, fmt.Errorf("department with this name already exists")
+		}
+
+		dep.Name = validated
 	}
 
 	if newParentID != nil {
-		_, err := s.depRepo.GetByID(*newParentID)
-		if err != nil {
-			return fmt.Errorf("parent department not found")
+		if *newParentID == id {
+			return nil, fmt.Errorf("department cannot be its own parent")
+		}
+
+		if _, err := s.depRepo.GetByID(*newParentID); err != nil {
+			return nil, fmt.Errorf("parent department not found")
 		}
 
 		isDescendant, err := s.depRepo.IsDescendant(*newParentID, id)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		if isDescendant {
-			return fmt.Errorf("cannot move department into its own subtree")
+			return nil, fmt.Errorf("cannot move department into its own subtree")
 		}
+
+		dep.ParentID = newParentID
 	}
 
-	return s.depRepo.UpdateParent(id, newParentID)
+	if err := s.depRepo.Update(dep); err != nil {
+		return nil, err
+	}
+
+	return dep, nil
 }
 
 func (s *DepartmentService) DeleteDepartment(id int, mode string, reassignTo *int) error {
@@ -137,7 +165,7 @@ func (s *DepartmentService) DeleteDepartment(id int, mode string, reassignTo *in
 	mode = strings.ToLower(mode)
 	switch mode {
 	case "cascade":
-		return s.deleteCascade(id)
+		return s.depRepo.Delete(id)
 
 	case "reassign":
 		if reassignTo == nil {
@@ -166,28 +194,9 @@ func (s *DepartmentService) DeleteDepartment(id int, mode string, reassignTo *in
 	}
 }
 
-func (s *DepartmentService) deleteCascade(id int) error {
-	if err := s.empRepo.DeleteByDepartmentID(id); err != nil {
-		return err
-	}
-
-	children, err := s.depRepo.GetChildren(id)
-	if err != nil {
-		return err
-	}
-
-	for _, child := range children {
-		if err = s.deleteCascade(child.ID); err != nil {
-			return err
-		}
-	}
-
-	return s.depRepo.Delete(id)
-}
-
 func (s *DepartmentService) deleteReassign(id, target int) error {
 	if err := s.empRepo.ReassignEmployees(id, target); err != nil {
 		return err
 	}
-	return s.deleteCascade(id)
+	return s.depRepo.Delete(id)
 }

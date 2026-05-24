@@ -52,12 +52,17 @@ func (r *DepartmentRepository) Delete(id int) error {
 	return r.db.Delete(&model.Department{}, id).Error
 }
 
-func (r *DepartmentRepository) ExistsByName(name string, parentID *int) (bool, error) {
+func (r *DepartmentRepository) ExistsByName(name string, parentID *int, excludeID *int) (bool, error) {
 	query := r.db.Model(&model.Department{}).Where("name = ?", name)
+
 	if parentID == nil {
 		query = query.Where("parent_id IS NULL")
 	} else {
 		query = query.Where("parent_id = ?", *parentID)
+	}
+
+	if excludeID != nil {
+		query = query.Where("id <> ?", *excludeID)
 	}
 
 	var count int64
@@ -82,13 +87,20 @@ func (r *DepartmentRepository) GetChildren(parentID int) ([]model.Department, er
 	return children, nil
 }
 
-func (r *DepartmentRepository) UpdateParent(id int, parentID *int) error {
-	result := r.db.Model(&model.Department{}).
-		Where("id = ?", id).
-		Update("parent_id", parentID)
+func (r *DepartmentRepository) Update(dep *model.Department) error {
+	result := r.db.Model(dep).Updates(map[string]any{
+		"name":      dep.Name,
+		"parent_id": dep.ParentID,
+	})
 
 	if result.Error != nil {
-		logger.Log.Error("failed to update department parent", "id", id, "parent_id", parentID, "error", result.Error)
+		logger.Log.Error(
+			"failed to update department",
+			"id", dep.ID,
+			"name", dep.Name,
+			"parent_id", dep.ParentID,
+			"error", result.Error,
+		)
 		return result.Error
 	}
 

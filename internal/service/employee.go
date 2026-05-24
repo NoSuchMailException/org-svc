@@ -69,17 +69,19 @@ func (s *EmployeeService) UpdateEmployee(
 	}
 
 	if fullName != nil {
-		emp.FullName, err = validator.ValidateTextField(*fullName, "employee full name")
+		val, err := validator.ValidateTextField(*fullName, "employee full name")
 		if err != nil {
 			return err
 		}
+		emp.FullName = val
 	}
 
 	if position != nil {
-		emp.Position, err = validator.ValidateTextField(*position, "employee position")
+		val, err := validator.ValidateTextField(*position, "employee position")
 		if err != nil {
 			return err
 		}
+		emp.Position = val
 	}
 
 	if departmentID != nil {
