@@ -10,6 +10,40 @@ services:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U user -d org"]
+      interval: 2s
+      timeout: 2s
+      retries: 10
+
+  migrations:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: on-failure
+    command: [
+      "goose",
+      "-dir", "./migrations",
+      "postgres",
+      "host=db user=user password=pass dbname=org sslmode=disable",
+      "up"
+    ]
+
+  app:
+    build: .
+    container_name: org-app
+    depends_on:
+      migrations:
+        condition: service_completed_successfully
+    environment:
+      DB_HOST: db
+      DB_USER: user
+      DB_PASSWORD: pass
+      DB_NAME: org
+      DB_PORT: 5432
+    ports:
+      - "8080:8080"
 
 volumes:
   pgdata:
