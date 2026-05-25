@@ -40,18 +40,14 @@ func main() {
 	sqlDB.SetMaxIdleConns(5)
 	sqlDB.SetConnMaxLifetime(time.Hour)
 
-	// Репозитории
 	depRepo := repository.NewDepartmentRepository(db)
 	empRepo := repository.NewEmployeeRepository(db)
 
-	// Сервисы
 	depService := service.NewDepartmentService(depRepo, empRepo)
 	empService := service.NewEmployeeService(empRepo, depRepo)
 
-	// Хендлеры
 	depHandler := handlers.NewDepartmentHandler(depService, empService)
 
-	// Роуты
 	apphttp.RegisterRoutes(depHandler)
 
 	addr := ":8080"

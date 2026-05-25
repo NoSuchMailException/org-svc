@@ -8,22 +8,22 @@ import (
 	"strings"
 )
 
-type DepartmentService struct {
-	depRepo *repository.DepartmentRepository
-	empRepo *repository.EmployeeRepository
+type departmentService struct {
+	depRepo repository.DepartmentRepository
+	empRepo repository.EmployeeRepository
 }
 
 func NewDepartmentService(
-	depRepo *repository.DepartmentRepository,
-	empRepo *repository.EmployeeRepository,
-) *DepartmentService {
-	return &DepartmentService{
+	depRepo repository.DepartmentRepository,
+	empRepo repository.EmployeeRepository,
+) DepartmentService {
+	return &departmentService{
 		depRepo: depRepo,
 		empRepo: empRepo,
 	}
 }
 
-func (s *DepartmentService) CreateDepartment(name string, parentID *int) (*model.Department, error) {
+func (s *departmentService) CreateDepartment(name string, parentID *int) (*model.Department, error) {
 	validateName, err := validator.ValidateTextField(name, "department name")
 	if err != nil {
 		return nil, err
@@ -56,7 +56,7 @@ func (s *DepartmentService) CreateDepartment(name string, parentID *int) (*model
 	return dep, nil
 }
 
-func (s *DepartmentService) GetDepartment(id int, depth int, includeEmployees bool) (*model.DepartmentTree, error) {
+func (s *departmentService) GetDepartment(id int, depth int, includeEmployees bool) (*model.DepartmentTree, error) {
 	if depth < 1 {
 		depth = 1
 	}
@@ -102,7 +102,7 @@ func (s *DepartmentService) GetDepartment(id int, depth int, includeEmployees bo
 	return tree, nil
 }
 
-func (s *DepartmentService) UpdateDepartment(id int, newName *string, newParentID *int) (*model.Department, error) {
+func (s *departmentService) UpdateDepartment(id int, newName *string, newParentID *int) (*model.Department, error) {
 	dep, err := s.depRepo.GetByID(id)
 	if err != nil {
 		return nil, fmt.Errorf("department not found")
@@ -157,7 +157,7 @@ func (s *DepartmentService) UpdateDepartment(id int, newName *string, newParentI
 	return dep, nil
 }
 
-func (s *DepartmentService) DeleteDepartment(id int, mode string, reassignTo *int) error {
+func (s *departmentService) DeleteDepartment(id int, mode string, reassignTo *int) error {
 	if _, err := s.depRepo.GetByID(id); err != nil {
 		return fmt.Errorf("department not found")
 	}
@@ -194,7 +194,7 @@ func (s *DepartmentService) DeleteDepartment(id int, mode string, reassignTo *in
 	}
 }
 
-func (s *DepartmentService) deleteReassign(id, target int) error {
+func (s *departmentService) deleteReassign(id, target int) error {
 	if err := s.empRepo.ReassignEmployees(id, target); err != nil {
 		return err
 	}

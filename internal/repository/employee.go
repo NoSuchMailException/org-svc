@@ -7,17 +7,15 @@ import (
 	"gorm.io/gorm"
 )
 
-type EmployeeRepository struct {
+type employeeRepository struct {
 	db *gorm.DB
 }
 
-func NewEmployeeRepository(db *gorm.DB) *EmployeeRepository {
-	return &EmployeeRepository{
-		db: db,
-	}
+func NewEmployeeRepository(db *gorm.DB) EmployeeRepository {
+	return &employeeRepository{db: db}
 }
 
-func (r *EmployeeRepository) Create(emp *model.Employee) error {
+func (r *employeeRepository) Create(emp *model.Employee) error {
 	result := r.db.Create(emp)
 	if result.Error != nil {
 		logger.Log.Error("failed to create employee", "error", result.Error)
@@ -28,7 +26,7 @@ func (r *EmployeeRepository) Create(emp *model.Employee) error {
 	return nil
 }
 
-func (r *EmployeeRepository) GetAll() ([]model.Employee, error) {
+func (r *employeeRepository) GetAll() ([]model.Employee, error) {
 	var emps []model.Employee
 	result := r.db.Find(&emps)
 	if result.Error != nil {
@@ -39,7 +37,7 @@ func (r *EmployeeRepository) GetAll() ([]model.Employee, error) {
 	return emps, nil
 }
 
-func (r *EmployeeRepository) GetByID(id int) (*model.Employee, error) {
+func (r *employeeRepository) GetByID(id int) (*model.Employee, error) {
 	var emp model.Employee
 	result := r.db.First(&emp, id)
 	if result.Error != nil {
@@ -50,7 +48,7 @@ func (r *EmployeeRepository) GetByID(id int) (*model.Employee, error) {
 	return &emp, nil
 }
 
-func (r *EmployeeRepository) GetByDepartmentID(depID int) ([]model.Employee, error) {
+func (r *employeeRepository) GetByDepartmentID(depID int) ([]model.Employee, error) {
 	var employee []model.Employee
 	result := r.db.
 		Where("department_id = ?", depID).
@@ -65,7 +63,7 @@ func (r *EmployeeRepository) GetByDepartmentID(depID int) ([]model.Employee, err
 	return employee, nil
 }
 
-func (r *EmployeeRepository) Update(emp *model.Employee) error {
+func (r *employeeRepository) Update(emp *model.Employee) error {
 	return r.db.Model(&model.Employee{}).
 		Where("id = ?", emp.ID).
 		Updates(map[string]any{
@@ -75,16 +73,16 @@ func (r *EmployeeRepository) Update(emp *model.Employee) error {
 		}).Error
 }
 
-func (r *EmployeeRepository) Delete(id int) error {
+func (r *employeeRepository) Delete(id int) error {
 	return r.db.Delete(&model.Employee{}, id).Error
 }
 
-func (r *EmployeeRepository) DeleteByDepartmentID(depID int) error {
+func (r *employeeRepository) DeleteByDepartmentID(depID int) error {
 	return r.db.Where("department_id = ?", depID).Delete(&model.Employee{}).Error
 }
 
-func (r *EmployeeRepository) ReassignEmployees(from, to int) error {
+func (r *employeeRepository) ReassignEmployees(from, to int) error {
 	return r.db.Model(&model.Employee{}).
 		Where("department_id = ?", from).
-		Update("department_id = ?", to).Error
+		Update("department_id", to).Error
 }

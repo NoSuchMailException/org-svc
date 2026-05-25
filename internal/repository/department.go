@@ -7,15 +7,15 @@ import (
 	"gorm.io/gorm"
 )
 
-type DepartmentRepository struct {
+type departmentRepository struct {
 	db *gorm.DB
 }
 
-func NewDepartmentRepository(db *gorm.DB) *DepartmentRepository {
-	return &DepartmentRepository{db: db}
+func NewDepartmentRepository(db *gorm.DB) DepartmentRepository {
+	return &departmentRepository{db: db}
 }
 
-func (r *DepartmentRepository) Create(dep *model.Department) error {
+func (r *departmentRepository) Create(dep *model.Department) error {
 	result := r.db.Create(dep)
 	if result.Error != nil {
 		logger.Log.Error("failed to create department", "error", result.Error)
@@ -26,7 +26,7 @@ func (r *DepartmentRepository) Create(dep *model.Department) error {
 	return nil
 }
 
-func (r *DepartmentRepository) GetAll() ([]model.Department, error) {
+func (r *departmentRepository) GetAll() ([]model.Department, error) {
 	var deps []model.Department
 	result := r.db.Find(&deps)
 	if result.Error != nil {
@@ -37,7 +37,7 @@ func (r *DepartmentRepository) GetAll() ([]model.Department, error) {
 	return deps, nil
 }
 
-func (r *DepartmentRepository) GetByID(id int) (*model.Department, error) {
+func (r *departmentRepository) GetByID(id int) (*model.Department, error) {
 	var dep model.Department
 	result := r.db.First(&dep, id)
 	if result.Error != nil {
@@ -48,11 +48,11 @@ func (r *DepartmentRepository) GetByID(id int) (*model.Department, error) {
 	return &dep, nil
 }
 
-func (r *DepartmentRepository) Delete(id int) error {
+func (r *departmentRepository) Delete(id int) error {
 	return r.db.Delete(&model.Department{}, id).Error
 }
 
-func (r *DepartmentRepository) ExistsByName(name string, parentID *int, excludeID *int) (bool, error) {
+func (r *departmentRepository) ExistsByName(name string, parentID *int, excludeID *int) (bool, error) {
 	query := r.db.Model(&model.Department{}).Where("name = ?", name)
 
 	if parentID == nil {
@@ -73,7 +73,7 @@ func (r *DepartmentRepository) ExistsByName(name string, parentID *int, excludeI
 	return count > 0, nil
 }
 
-func (r *DepartmentRepository) GetChildren(parentID int) ([]model.Department, error) {
+func (r *departmentRepository) GetChildren(parentID int) ([]model.Department, error) {
 	var children []model.Department
 	result := r.db.
 		Where("parent_id = ?", parentID).
@@ -87,7 +87,7 @@ func (r *DepartmentRepository) GetChildren(parentID int) ([]model.Department, er
 	return children, nil
 }
 
-func (r *DepartmentRepository) Update(dep *model.Department) error {
+func (r *departmentRepository) Update(dep *model.Department) error {
 	result := r.db.Model(dep).Updates(map[string]any{
 		"name":      dep.Name,
 		"parent_id": dep.ParentID,
@@ -107,7 +107,7 @@ func (r *DepartmentRepository) Update(dep *model.Department) error {
 	return nil
 }
 
-func (r *DepartmentRepository) IsDescendant(candidateID, rootID int) (bool, error) {
+func (r *departmentRepository) IsDescendant(candidateID, rootID int) (bool, error) {
 	current := candidateID
 
 	for {

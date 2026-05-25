@@ -1,0 +1,89 @@
+### 1. Создать корневой департамент
+POST http://localhost:8080/departments
+Content-Type: application/json
+
+{
+  "name": "Head Office"
+}
+
+### 2. Создать вложенный департамент (IT)
+POST http://localhost:8080/departments
+Content-Type: application/json
+
+{
+  "name": "IT",
+  "parent_id": 1
+}
+
+### 3. Создать вложенный департамент (Backend)
+POST http://localhost:8080/departments
+Content-Type: application/json
+
+{
+  "name": "Backend",
+  "parent_id": 2
+}
+
+### 4. Создать сотрудника в IT
+POST http://localhost:8080/departments/2/employees
+Content-Type: application/json
+
+{
+  "full_name": "John Doe",
+  "position": "Developer",
+  "hired_at": "2026-05-10T00:00:00Z"
+}
+
+### 5. Создать сотрудника в Backend
+POST http://localhost:8080/departments/3/employees
+Content-Type: application/json
+
+{
+  "full_name": "Alice Smith",
+  "position": "Senior Backend Engineer"
+}
+
+### 6. Получить департамент с поддеревом (depth=3)
+GET http://localhost:8080/departments/1?depth=3&include_employees=true
+
+### 7. Получить департамент без сотрудников
+GET http://localhost:8080/departments/1?include_employees=false
+
+### 8. Переместить департамент Backend под Head Office
+PATCH http://localhost:8080/departments/3
+Content-Type: application/json
+
+{
+  "parent_id": 1
+}
+
+### 9. Переименовать департамент IT
+PATCH http://localhost:8080/departments/2
+Content-Type: application/json
+
+{
+  "name": "IT Department"
+}
+
+### 10. Удалить департамент каскадно
+DELETE http://localhost:8080/departments/2?mode=cascade
+
+### 11. Удалить департамент с переносом сотрудников
+DELETE http://localhost:8080/departments/3?mode=reassign&reassign_to_department_id=1
+
+### 12. Ошибка: создать сотрудника в несуществующем департаменте
+POST http://localhost:8080/departments/999/employees
+Content-Type: application/json
+
+{
+  "full_name": "Test User",
+  "position": "QA"
+}
+
+### 13. Ошибка: попытка создать цикл в дереве
+PATCH http://localhost:8080/departments/1
+Content-Type: application/json
+
+{
+  "parent_id": 3
+}

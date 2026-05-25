@@ -9,11 +9,14 @@ import (
 )
 
 type DepartmentHandler struct {
-	depService *service.DepartmentService
-	empService *service.EmployeeService
+	depService service.DepartmentService
+	empService service.EmployeeService
 }
 
-func NewDepartmentHandler(dep *service.DepartmentService, emp *service.EmployeeService) *DepartmentHandler {
+func NewDepartmentHandler(
+	dep service.DepartmentService,
+	emp service.EmployeeService,
+) *DepartmentHandler {
 	return &DepartmentHandler{
 		depService: dep,
 		empService: emp,

@@ -7,22 +7,22 @@ import (
 	"fmt"
 )
 
-type EmployeeService struct {
-	empRepo *repository.EmployeeRepository
-	depRepo *repository.DepartmentRepository
+type employeeService struct {
+	empRepo repository.EmployeeRepository
+	depRepo repository.DepartmentRepository
 }
 
 func NewEmployeeService(
-	empRepo *repository.EmployeeRepository,
-	depRepo *repository.DepartmentRepository,
-) *EmployeeService {
-	return &EmployeeService{
+	empRepo repository.EmployeeRepository,
+	depRepo repository.DepartmentRepository,
+) EmployeeService {
+	return &employeeService{
 		empRepo: empRepo,
 		depRepo: depRepo,
 	}
 }
 
-func (s *EmployeeService) CreateEmployee(fullName string, position string, departmentID int) (*model.Employee, error) {
+func (s *employeeService) CreateEmployee(fullName string, position string, departmentID int) (*model.Employee, error) {
 	validatedName, err := validator.ValidateTextField(fullName, "employee full name")
 	if err != nil {
 		return nil, err
@@ -49,7 +49,7 @@ func (s *EmployeeService) CreateEmployee(fullName string, position string, depar
 	return emp, nil
 }
 
-func (s *EmployeeService) GetEmployee(id int) (*model.Employee, error) {
+func (s *employeeService) GetEmployee(id int) (*model.Employee, error) {
 	emp, err := s.empRepo.GetByID(id)
 	if err != nil {
 		return nil, fmt.Errorf("employee not found")
@@ -57,7 +57,7 @@ func (s *EmployeeService) GetEmployee(id int) (*model.Employee, error) {
 	return emp, nil
 }
 
-func (s *EmployeeService) UpdateEmployee(
+func (s *employeeService) UpdateEmployee(
 	id int,
 	fullName *string,
 	position *string,
@@ -94,7 +94,7 @@ func (s *EmployeeService) UpdateEmployee(
 	return s.empRepo.Update(emp)
 }
 
-func (s *EmployeeService) DeleteEmployee(id int) error {
+func (s *employeeService) DeleteEmployee(id int) error {
 	if _, err := s.empRepo.GetByID(id); err != nil {
 		return fmt.Errorf("employee not found")
 	}
